@@ -66,10 +66,13 @@ A design worker produces a bounded recommendation; execution uses `--model execu
    full UUID on `conductor`; use runtime-specific liveness evidence.
 2. **Read state and inbox.** Read `.orchestra/state.json`, then `orchestra inbox`. Process user
    answers before routine reporting. Run `orchestra ready --compact`; apply its corrections to
-   the register. Git proves local landings; the shared issue overlay proves other owners' work.
+   the register. Git proves local implementation landings; the shared issue overlay proves other
+   owners' work. PR review rows use GitHub `MERGED`/`CLOSED`: follow
+   `reference/pull-request-rows.md`, apply terminal corrections and retire their pending questions.
    Refresh unknown native snapshots instead of treating them as dead sessions.
 3. **Consume reports and answers.** A final worker message is evidence to inspect, not proof of
-   landing. If done, record exact commit subjects and move to review/landing. If partial, drive
+   landing. If implementation is done, record exact commit subjects and move to review/landing.
+   For a PR review, record its verdict and use GitHub state to detect completion. If partial, drive
    within the budget. If blocked on a material user choice, publish the question. Keep a real
    answer verbatim in the row's `relay.text` with `writtenAt`; `drive` owns its delivery receipt.
    Run `orchestra drive --for=30` for owed work. Claude runs detached turns; Codex emits outbound

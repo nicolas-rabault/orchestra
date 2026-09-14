@@ -51,7 +51,7 @@ able to open: a preview deployment the PR builds, the run that failed.
 
 | The worker's verdict | What happens | Status |
 |---|---|---|
-| `merge` | the maintainer clicks Merge on GitHub; one of the row's recorded subjects — the PR title, with and without ` (#<N>)` — reaches main | `landed`, derived, on a later tick |
+| `merge` | the maintainer clicks Merge on GitHub; GitHub reports `MERGED` | `landed`, derived by the board and the next ready pass |
 | `review` | a pending review is left; the ball is with the maintainer, then the author | `review` until the PR moves |
 | `decline` | a direction file is written and a decline note drafted to paste | `dropped` |
 | `dismissed` | one ledger line and nothing else | `dropped` |
@@ -59,46 +59,30 @@ able to open: a preview deployment the PR builds, the run that failed.
 The ledger's word is `dismissed`, not `dismiss`: `orchestra pr log` accepts `review`, `merge`,
 `decline` and `dismissed`, and refuses anything else rather than writing it.
 
-Three mechanical consequences, each verified against the derivation and none of them obvious:
+**GitHub is the completion authority for `pr/PR<number>` rows.** `orchestra roadmap board`
+and `orchestra ready` read the exact PR numbers in one bounded, read-only GitHub request.
+`MERGED` derives `landed`; `CLOSED` derives `dropped`. Neither local main, commit subjects nor
+absence from the open scan proves which of those happened. A stale checkout or a rewritten
+squash title therefore needs no repair and no second merge-confirmation click.
 
-- **`landed` needs two things you own.** First, the row's `subjects` must carry **the pull
-  request's TITLE IN BOTH ITS SQUASHED FORMS — `<title>` and `<title> (#<N>)` — alongside the
-  branch's commit subjects**, written at the moment step 4 names: the worker's `merge` verdict. No
-  gate runs on a review row, so nothing else will ever write them. Both forms, because
-  `deriveLocalStatus` matches an exact string and **GitHub's DEFAULT squashed subject is the title
-  with the number appended**; a repository whose `squash_merge_commit_title` is set the other way
-  writes the title alone. Recording both costs one array element and is right either way, where
-  recording one misses `deriveLocalStatus`'s match on the ordinary squash merge, not on the edge
-  case below. Second, THIS checkout's main must have fetched the merge — `gatherGit` reads local
-  refs and nothing fetches for you. Until both hold, a merged PR still reads `claimed`.
-- **`dropped` is terminal and stops the scheduler** (`orchestra ready` skips it, `orchestra archive`
-  files the row away), but the board derives from git, which has no `dropped` to derive: so
-  `orchestra roadmap board` prints one `correction:` line for such a row until the next sweep drops
-  the task or `archive` takes the row. That is noise, not a disagreement. Say so at the checkpoint;
-  do not "fix" the row by changing its status back.
-- **Delete the worktree and the `pr<number>-review` ref only once the row is TERMINAL** — `dropped`
-  after a `decline` or a `dismissed`, or `landed` once the merge has derived. No gate runs on a
-  review row, so nothing else will delete them, and a leftover ref on a terminal row keeps the board
-  deriving `claimed` and collides with the next sweep's fetch of the same PR.
-  **On `merge` before it has landed, and on `review`, the ref is load-bearing and stays.** It is
-  what `deriveLocalStatus` reads as `claimed`, so deleting it early is precisely what manufactures a
-  phantom relaunch: `reconcileTasks` sees the ref gone, writes the row back to `todo` with
-  `ref gone; check worktree before relaunch`, `computeReadySet` admits it to the ready set, and the
-  tick prints a `launch:` line for a pull request the maintainer has already been asked about. A
-  second worker then drafts a second pending review on a PR that already has one.
+The monitor refreshes that board through its normal cache (30 seconds after a successful read).
+A terminal PR status overrides the register's old review status and hides its pending questions.
+`orchestra ready --json` returns the reconciled rows with terminal PR questions cleared; **the
+conductor applies those rows to the register**, like its other reconciliation corrections.
+The command itself does not persist the register. Retain any question history in `answered[]`
+when applying the correction, recording that GitHub resolved the question rather than inventing
+an answer from the maintainer.
+
+If GitHub cannot answer, the board reports a warning and preserves the current review. Do not
+infer a merge from a matching title, or relaunch a review because its local ref disappeared.
+An ordinary implementation row still uses the existing git derivation.
+
+A `decline` or `dismissed` verdict still ends the local review as `dropped`. Worktree cleanup
+is separate: let the existing cleanup checks prove it is safe. Never force deletion simply
+because GitHub reports the PR merged; the review worktree may contain additional local work.
+Keep active review worktrees until their rows are terminal.
 
 **The one thing you never do: merge the pull request, or run `orchestra land` on a review row.** The
 gate is for branches this project owns. `pr-triage`'s first hard rule is the worker's and it is
 yours: the only write anywhere on GitHub is a PENDING review, private to the maintainer. No merge,
 no close, no label, no assignee, no comment. Orchestra having a merge gate does not soften it.
-
-**The squash-merge hole, stated rather than discovered.** Recording the title in both its forms is
-what makes an ORDINARY squash derivable: GitHub's default squashed subject is the PR title with
-` (#<N>)` appended, a repository configured the other way writes the title alone, and the row
-carries both so neither configuration has to be known. What is left is narrower — a squash whose
-subject the maintainer REWROTE in the merge
-box is a subject the register never recorded, so §2's derivation cannot see the merge and the row
-reads `claimed` after a real one. The next sweep catches it — it reads the pull
-request's state from GitHub, not from git — so the failure is bounded by one sweep interval and is
-never silent. It is deliberately not worth code: recording a second identity for the same commit
-would be a second source of truth for a fact GitHub already answers.

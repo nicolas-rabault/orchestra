@@ -89,8 +89,8 @@ framing pass, and the one interruption). What follows validation is step 6's bus
 tick): record the branch's commit `subjects` in the row BEFORE the hand-off — that is what makes
 landed detection work. The hand-off is the two commands above, and a landing deletes the worktree
 and the ref — **on a review row there is no hand-off**: nothing lands, the worktree and the ref
-stay until the row is terminal, and the subjects to record are the pull request's
-(`## Pull-request review rows`).
+stay until the row is terminal. GitHub PR state determines that completion, without recording
+squash subjects or asking for a second merge confirmation (`## Pull-request review rows`).
 
 **Never hand out a URL you have not fetched AND READ**, and never a command you have not run.
 For a URL, not `curl` — it cannot reach a localhost server this shell can see listening. Fetch it

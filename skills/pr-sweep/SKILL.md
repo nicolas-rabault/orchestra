@@ -231,8 +231,7 @@ Two paragraphs of your own: what this sweep found, and the order it recommends.
 
 **Why.** Dependabot, green CI, scoped bump. `dependabot-default-merge.md` settles it: merge.
 
-**Acceptance.** PR #91 is merged on GitHub and `git log main` carries one of the subjects the row
-records: a commit subject, the PR title, or that title with ` (#91)` appended.
+**Acceptance.** GitHub reports PR #91 as `MERGED`; the board derives `landed` and clears its merge wait.
 ```
 
 - **`destination: local`** is what keeps this roadmap off the issue tracker in an online project. It
@@ -256,10 +255,9 @@ records: a commit subject, the PR title, or that title with ` (#91)` appended.
   the PR changes that this checkout already has, prefix the rest with `new `, and write `—` when
   that leaves nothing. It blocks nothing either way.
 - **`Why`** carries the recommendation and the reason, citing the direction file by name when one
-  settles it. **`Acceptance`** names the instrument: for a merge, the PR merged and one of the
-  row's recorded subjects on main — its commit subjects, its title, and that title with ` (#<N>)`
-  appended, which is what GitHub's default squash actually writes; for a review, the pending review
-  drafted and the verdict in the ledger.
+  settles it. **`Acceptance`** names the instrument: for a merge, GitHub reports `MERGED` and
+  the board derives `landed`; for a review, the pending review is drafted and the verdict is in
+  the ledger. Local main and squash titles are not completion evidence for a PR review row.
 
 Then:
 
@@ -284,12 +282,13 @@ Neither is enforced by code. Both cost a running worker if you get them wrong.
   you would not file today. Dropping a task whose worker is running orphans that worker:
   `orchestra ready` stops counting it, the monitoring page stops drawing it, and nothing will ever
   collect its report.
-- **Reconcile against GitHub, and write `dropped` for a PR closed without merging.** This sweep is
-  the ONLY thing that can see that. The status derivation has no input that changes when a PR
-  closes, so such a row sits `claimed` for ever otherwise. A row whose PR is no longer in
-  `orchestra pr scan`'s open list, and whose recorded subjects are not on main, is a PR that was
-  closed unmerged: set its register row's `status` to `dropped`, drop the task from the rewritten
-  roadmap, delete its worktree and its `pr<N>-review` ref, and say so at the checkpoint.
+- **Reconcile against GitHub before deciding which rows ended.** Run `orchestra ready --json`
+  and apply its reconciled task statuses and cleared terminal pending items to the register before
+  rewriting the roadmap. GitHub `MERGED` means `landed`; `CLOSED` means `dropped`.
+  A PR missing from the open scan is not proof of either. On a GitHub warning, keep the row and
+  retry later. The monitor also derives these states from its board refresh, so the maintainer
+  need not confirm their Merge click again. Let the existing worktree cleanup checks decide
+  whether a terminal row's worktree can be removed; never force deletion from PR state alone.
 
 ### The fetch, and `base`
 
@@ -386,20 +385,17 @@ optional: a row left `todo` is a row `orchestra ready` will launch.
   ```sh
   orchestra pr log <N> merge --head <headRefOid> --comment <lastOtherCommentId> --note "why"
   ```
-  Tell them it is theirs to click. This row ends `dropped` rather than `landed`, and that is honest:
-  nothing reviewed it and nothing recorded its title, in either of its squashed forms, or its
-  commit subjects, so there is nothing for the derivation to find on main. The next scan will show
-  the PR gone from the open list once they have clicked.
+  Tell them it is theirs to click. This row ends `dropped` because the maintainer removed its
+  review from the batch. That says nothing about whether the PR itself has merged. The next scan
+  will show the PR gone from the open list once they have clicked.
 
 Both `--head` and `--comment` come from the scan, never refetched: the watermark must record what
 was actually looked at, not what the PR looks like a minute later.
 
-A `merge` the maintainer wants CONFIRMED is not this case — it is the ordinary one. Its row keeps
-its worker, the conductor records the PR's title in both the forms a squash can write — `<title>`
-and `<title> (#<N>)` — plus its commit subjects on the row (protocol step 4, and
-`## Pull-request review rows` for why the title is the load-bearing half), and it then
-reads `landed` on its own once the maintainer clicks and this checkout has fetched main. Nobody
-types that status.
+A `merge` the maintainer wants CONFIRMED is the ordinary reviewed case. Its row keeps its
+worker and stays in `review` while the maintainer decides. Once GitHub reports `MERGED`, the
+board and `ready` derive `landed`; the conductor applies that correction and retires the merge
+question. Neither recorded squash titles nor a fetch of local main is required.
 
 For everything else, the row's worker follows `pr-triage` and logs its own verdict.
 
