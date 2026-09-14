@@ -31,8 +31,11 @@ const resourcePort = portProbe.address().port;
 await new Promise(resolve => portProbe.close(resolve));
 mkdirSync(join(machineHome, '.orchestra'));
 writeFileSync(join(machineHome, '.orchestra', 'machine.json'), JSON.stringify({ resources: { port: resourcePort, diskMiB: 0 } }));
-const fixtureEnv = { ...process.env, HOME: machineHome };
-delete fixtureEnv.ORCHESTRA_RESOURCE_JOB;
+const fixtureEnv = () => {
+  const env = { ...process.env, HOME: machineHome };
+  delete env.ORCHESTRA_RESOURCE_JOB;
+  return env;
+};
 after(() => {
   try { process.kill(JSON.parse(readFileSync(join(machineHome, '.orchestra/resources/server.json'))).pid, 'SIGTERM'); } catch {}
   rmSync(machineHome, { recursive: true, force: true });
@@ -43,7 +46,7 @@ after(() => repos.forEach((r) => r.cleanup()));
 // `spawnSync`, not `execFileSync`: every assertion below is about an EXIT CODE, and execFileSync
 // throws on a non-zero one, which would turn "the gate refused with 11" into a test error.
 const run = (cwd, ...args) => {
-  const r = spawnSync(process.execPath, [BIN, ...args], { cwd, encoding: 'utf8', env: fixtureEnv });
+  const r = spawnSync(process.execPath, [BIN, ...args], { cwd, encoding: 'utf8', env: fixtureEnv() });
   return { code: r.status, out: `${r.stdout}${r.stderr}` };
 };
 
