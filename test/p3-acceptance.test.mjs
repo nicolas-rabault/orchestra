@@ -5,6 +5,8 @@
 // WHAT IT CANNOT PROVE, said here rather than discovered later: it never observes two processes
 // racing for a turn, so it does not test the lock under contention. That is `mayTake`'s own unit
 // test (test/gate-state.test.mjs), where a process can be killed on paper.
+import net from 'node:net';
+import { once } from 'node:events';
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
@@ -20,13 +22,28 @@ import { commitLedgers } from '../lib/gate/land.mjs';
 import { TRACE } from '../lib/gate/state.mjs';
 
 const BIN = join(dirname(fileURLToPath(import.meta.url)), '..', 'bin', 'orchestra');
+// Detached landing fixtures model another machine and cannot inherit the suite's
+// process-group lease. Give them their own HOME and broker port.
+const machineHome = mkdtempSync(join(tmpdir(), 'orchestra-gate-machine-'));
+const portProbe = net.createServer();
+portProbe.listen(0, '127.0.0.1'); await once(portProbe, 'listening');
+const resourcePort = portProbe.address().port;
+await new Promise(resolve => portProbe.close(resolve));
+mkdirSync(join(machineHome, '.orchestra'));
+writeFileSync(join(machineHome, '.orchestra', 'machine.json'), JSON.stringify({ resources: { port: resourcePort, diskMiB: 0 } }));
+const fixtureEnv = { ...process.env, HOME: machineHome };
+delete fixtureEnv.ORCHESTRA_RESOURCE_JOB;
+after(() => {
+  try { process.kill(JSON.parse(readFileSync(join(machineHome, '.orchestra/resources/server.json'))).pid, 'SIGTERM'); } catch {}
+  rmSync(machineHome, { recursive: true, force: true });
+});
 const repos = [];
 after(() => repos.forEach((r) => r.cleanup()));
 
 // `spawnSync`, not `execFileSync`: every assertion below is about an EXIT CODE, and execFileSync
 // throws on a non-zero one, which would turn "the gate refused with 11" into a test error.
 const run = (cwd, ...args) => {
-  const r = spawnSync(process.execPath, [BIN, ...args], { cwd, encoding: 'utf8' });
+  const r = spawnSync(process.execPath, [BIN, ...args], { cwd, encoding: 'utf8', env: fixtureEnv });
   return { code: r.status, out: `${r.stdout}${r.stderr}` };
 };
 
