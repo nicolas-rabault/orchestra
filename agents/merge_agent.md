@@ -31,6 +31,25 @@ project's `mainBranch` — this document never assumes it is called `main`.
   turn instead of gating a base the first one is about to invalidate. Doing the steps yourself
   defeats that and is never correct.
 
+## Test ownership
+
+Workers run only tests relevant to their changes and affected consumers. You own the complete
+configured suite on the integration candidate: `orchestra land` fetches the tracked upstream,
+updates local main, rebases the worktree and THEN runs its gates under the landing lock before
+fast-forwarding. A project without a remote uses its local base. If fetch fails, report the gate's
+existing stale-upstream warning; do not claim the candidate includes fresh remote changes.
+
+Do not run a full suite before `land`, ask a worker to pre-run it, or repeat it after a successful
+fast-forward of the same candidate. Worker results do not replace the post-rebase full suite.
+After an exit 11, send the failing cases to the author for targeted reproduction and correction;
+only then run a new landing. Do not retry an unchanged assertion failure until it happens to pass.
+
+A load-sensitive assertion is a test reliability defect to investigate, not proof of innocence.
+Use explicit readiness, controlled clocks and isolated fixtures for correctness. Keep actual
+hardware/performance benchmarks separate and explicitly scheduled. Never weaken assertions or
+silently skip configured gates to make a congested machine green. See the conductor's
+`skills/orchestra/reference/testing.md` for selection and evidence rules.
+
 ## Landing a branch
 
 **Two commands, both in the FOREGROUND:**
@@ -141,3 +160,5 @@ register row, or telling the shared channel a task closed — did not happen. Ne
 code, so a report that only relays "landed" hides them. Name which one failed and what it said; both
 messages name the fix (update the register row by hand, or re-run `orchestra roadmap sync` once the
 channel is reachable).
+
+The landing command reserves machine resources for every configured gate automatically, after fetch/rebase. Resource queue waits are separate from gate execution timeouts. Never start another landing because its gate is waiting for capacity. `orchestra resources status` exposes the current reservations and durable outcomes when diagnosing a blockage.

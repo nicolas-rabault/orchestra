@@ -6,8 +6,15 @@
 - **A dev agent never merges its own branch.** When a branch is ready, hand it to `merge_agent`,
   which lands it through `orchestra land <branch>` — one branch at a time, through the merge gate.
 - **Run the tests your change affects while you work, and leave a run of the whole suite to the
-  gate.** The gate runs it once per landing; running it on every iteration is redundant work paid
-  by every agent sharing the machine.
+  gate.** Select changed behavior and affected consumers explicitly, even when `branchTests` is a
+  bare runner command. A suspicious selector needs targeted additions, not a full-suite fallback.
+  `merge_agent` runs the full suite after fetch and rebase on the integration candidate.
+- **Tests must be fast and deterministic.** Use small isolated fixtures, controlled clocks and
+  explicit readiness. Correctness must not require a quiet machine, special hardware, arbitrary
+  sleeps or retries until green. Keep real performance/hardware benchmarks separate and explicit;
+  never weaken an assertion or silently remove an existing acceptance gate.
+- **Avoid duplicate validation.** Reuse valid results for unchanged code and inputs, including
+  hooks that already ran the same selection. Report command, selected scope, result and duration.
 - **What is committed is in English** — code, comments, commit messages, docs: whatever is written
   to be read later. Whatever is said between a person and an agent along the way can be any
   language.
@@ -21,3 +28,5 @@
   day: the merge gate rebases every landing onto main, and rerere remembers how a conflict was
   resolved instead of asking the next rebase to re-fight it. A recommendation, not a rule this
   project enforces — nothing here refuses a landing because it is off.
+
+Run targeted tests through `orchestra resources run -- <command and selected cases>`. Keep runner parallelism within `ORCHESTRA_RESOURCE_CPU`. Wait on that command; do not poll from the model or launch a duplicate. Full landing gates reserve resources automatically.

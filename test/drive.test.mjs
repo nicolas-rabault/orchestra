@@ -181,3 +181,12 @@ test('refusalResetAt solves the zone offset at the reset, not at the moment it i
 test('driveSlug is the session-name slug: lowercase, one dash per run of non-alphanumerics', () => {
   assert.equal(driveSlug('dome-web-app-and-broadcast/DW1'), 'dome-web-app-and-broadcast-dw1');
 });
+
+test('a resumed worker receives the targeted-testing policy even when it still has implementation work', () => {
+  for (const task of [row('demo/A'), row('demo/B', { relay: { text: 'Fix the CSS label', writtenAt: 'now' } })]) {
+    const prompt = nudgeFor(task);
+    assert.match(prompt, /only tests for changed behavior and affected consumers/);
+    assert.match(prompt, /quiet machine/);
+    assert.match(prompt, /after fetch and rebase/);
+  }
+});

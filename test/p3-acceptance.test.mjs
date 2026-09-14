@@ -728,7 +728,8 @@ test('land online: the same offending branch lands — online has nothing to hid
 // same local branch, so while orchestra runs, every landing stacks another unpushed commit on a base
 // the remote left behind hours ago — and the gates keep judging a tree nobody else will ever have.
 test('a landing rebases the local main branch onto its upstream before it lands the branch', () => {
-  const r = project([{ name: 'green', cmd: 'echo fine' }]);
+  // The suite itself must see the fetched remote change, the local landing and the candidate.
+  const r = project([{ name: 'suite', cmd: 'test -f shared.txt && test -f local.txt && test -f src/a.js && git merge-base --is-ancestor origin/main HEAD' }]);
   withOrigin(r);
   // A landing this checkout already made and never pushed.
   writeFileSync(join(r.root, 'local.txt'), 'ours\n');

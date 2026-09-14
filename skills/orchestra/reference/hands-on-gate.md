@@ -113,18 +113,15 @@ explicitly.** A server whose directory has been removed keeps serving — which 
 showing stale code, and is indistinguishable from a working one until someone trusts it. Servers
 are killed **by pid**, never by pattern.
 
-**Three rules `branchTests` — the subset gate — cannot enforce for you**, all paid for on
-2026-08-14 in planetCraft:
+**Targeted worker tests and cross-branch coverage** (see `reference/testing.md`):
 
-- a branch that is a **new consumer** of a module another in-flight row has just rewritten needs
-  the full suite. A dead-code sweep on the main branch removed an export that a branch in flight
-  had just started importing; different lines, so git merged both sides happily and produced a
-  runtime `TypeError`. Neither the diff nor the dead-code gate could see it — the gate was right on
-  main and the branch was right on itself;
-- **land an unused-export sweep LAST**, after everything in flight against the same modules;
-- a `branchTests` command that selects by import graph can select exactly ONE file for a tool
-  nothing imports but its own test. When the subset looks suspiciously small, **say the number out
-  loud** and run the full suite instead of trusting it.
+- A branch that becomes a new consumer of a changed module must test that contract explicitly.
+  Name the producer/consumer dependency to the conductor so integration order preserves it.
+  `merge_agent` runs the full suite after fetch and rebase; workers do not run a second full suite.
+- Land an unused-export sweep LAST, after consumers in flight against the same modules.
+- An import-graph selector can miss CLI tools, assets and configuration. Report its selected count,
+  inspect the affected entry points and add specifically justified targeted tests. A small count
+  alone does not justify the full suite. Report unresolved coverage gaps to `merge_agent`.
 
 ### The dev-server sweep
 

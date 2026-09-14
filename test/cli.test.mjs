@@ -227,7 +227,7 @@ test('lock acquire refuses a --pid with no value, rather than writing a null pid
 // usage and what it would detect, rather than the off switch's ordinary silence — and `monitor`
 // serves the one page for the whole machine. They are named here, and asserted to answer, so that
 // this test cannot go green by one of them quietly falling silent instead.
-const MACHINE_VERBS = ['doctor', 'instances', 'init', 'monitor'];
+const MACHINE_VERBS = ['resources', 'doctor', 'instances', 'init', 'monitor'];
 
 test('every registered verb but the machine-level ones honours the off switch — exits 0 and prints nothing', async () => {
   const help = execFileSync('node', [BIN, 'help'], { encoding: 'utf8' });

@@ -17,6 +17,8 @@ extra tasks, acceptance criteria, model upgrades or repeated verification.
 | First use, absent configuration/register, first Claude background worker | `reference/first-run.md` |
 | Any Codex conductor or worker | `reference/codex.md` |
 | A question or choice needs the user | `reference/asking-the-user.md` |
+| Writing/running tests, reviewing test evidence or landing a branch | `reference/testing.md` |
+| Configuring resource budgets or diagnosing queued tests | `reference/resources.md` |
 | A result needs a human look or a server | `reference/asking-the-user.md` and `reference/hands-on-gate.md` |
 | A pull-request row is actionable | `reference/pull-request-rows.md` |
 | Design handoff, missing session or retirement | `reference/worker-briefs.md` |
@@ -78,7 +80,8 @@ A design worker produces a bounded recommendation; execution uses `--model execu
    configured gates are satisfied, use `orchestra land <branch>` and `orchestra await <branch>`.
    A detached/queued landing is not a successful merge. Resume a `STALLED` landing with the same
    command and inspect its result. Never cherry-pick or manually merge around the gate. Re-run
-   tests only for relevant changes, failures or unresolved evidence. Clean up only the worker
+   targeted tests only for relevant changes, failures or unresolved evidence. The complete configured
+   suite belongs to `merge_agent` after fetch and rebase; do not run it as a conductor preflight. Clean up only the worker
    and server pids belonging to the finished row.
 5. **Sync and launch.** Run `orchestra roadmap sync`, then recompute `orchestra ready --compact`.
    Launch new tasks only from `launches`, at its capacity. Process `relaunch` separately on

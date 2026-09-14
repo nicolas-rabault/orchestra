@@ -97,15 +97,15 @@ function fullSuite() {
   if (!blocked) return null;
 
   const alt = cfg.branchTests
-    ? `Run what your branch affects instead:\n  ${cfg.branchTests}\n`
+    ? `Test entry point: ${cfg.branchTests}. Select relevant files/cases or verify its changed-test selection; do not run it unfiltered.\n`
     : 'This project has not configured `branchTests` — narrow the run yourself (a file, a `-t` pattern, `--changed`).\n';
 
   return `Blocked: \`${blocked}\` is a bare run of this project's suite gate (\`${gate.cmd}\`), not a dev-loop check.\n`
     + '\n'
     + alt
     + '\n'
-    + 'The suite gate itself runs once per landing, through `orchestra land`. Override here with:\n'
-    + `  ORCHESTRA_FULL_SUITE=1 ${blocked}\n`;
+    + 'The suite runs through merge_agent and `orchestra land` after fetch and rebase.\n'
+    + 'ORCHESTRA_FULL_SUITE=1 is the integration marker; workers must not use it to bypass test selection.\n';
 }
 
 // Main is integrate-only, for COMMITS and MERGES.

@@ -471,3 +471,11 @@ test('a queued or landing entry with no live process is a stall; a held or block
   assert.deepEqual(S.stalledEntries({ entries, holder: null, waiters: [] }).map((e) => e.branch),
     ['a/queued-alone', 'b/landing-dead', 'c/queued-waiting', 'f/landing-live']);
 });
+
+test('resource queue timeout and service loss are machine refusals, never branch failures', () => {
+  for (const errorCode of ['QUEUE_TIMEOUT', 'RESOURCE_SERVICE', 'OWNER_GONE']) {
+    const result = S.gateOutcome({ name: 'suite', status: 125, errorCode });
+    assert.equal(result.actor, 'machine'); assert.equal(result.exit, S.EXIT.machine);
+    assert.match(result.note, new RegExp(errorCode));
+  }
+});

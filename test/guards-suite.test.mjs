@@ -89,3 +89,10 @@ test('a suite cmd with a leading env assignment blocks a bare run under a DIFFER
 test('a suite cmd with a leading env assignment still lets a narrowed run through', () => {
   assert.equal(bareSuiteRun('FOO=2 npm test -- tests/foo.test.js', 'CI=1 npm test'), null);
 });
+
+test('the resource wrapper preserves full-suite ownership checks', () => {
+  for (const prefix of ['orchestra resources run --', 'node /plugin/bin/orchestra resources run --cpu=2 --']) {
+    assert.ok(bareSuiteRun(`${prefix} npm test`, 'npm test'));
+    assert.equal(bareSuiteRun(`${prefix} npm test test/changed.test.js`, 'npm test'), null);
+  }
+});

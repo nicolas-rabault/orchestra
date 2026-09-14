@@ -184,6 +184,11 @@ has landed:
   itself, and its root. Like `doctor` and `monitor`, it answers without a project config.
 - **`orchestra archive|archive-images`** — move a finished run's prose out of the register, and
   sweep the photographs under `.orchestra/images/` that nothing live still names.
+- **`orchestra resources run [options] -- command | resources status`** — machine-wide CPU,
+  memory, browser and disk admission. Targeted worker tests use the wrapper; landing gates reserve
+  resources automatically after fetch/rebase. Socket events handle waiting and recovery without
+  model polling. Configure `resources` in `~/.orchestra/machine.json`; see the
+  [resource manager reference](skills/orchestra/reference/resources.md) for defaults and limits.
 - **`orchestra land <branch> [--detach] | await <branch> [--for=N] | queue-list`** — the merge gate:
   one branch at a time behind a lock, the project's own `gates` run in order in the rebased
   worktree, a fast-forward, and the worktree and ref deleted. `--detach` and `await` exist because a

@@ -98,7 +98,11 @@ test('the orientation block precedes the rule that tells the worker to start fro
 
 test('branchTests reaches the brief; a project with none is told not to run the full suite', () => {
   const withTests = published({ config: { branchTests: 'uv run pytest -q' } });
-  assert.match(run(withTests.root, ['demo/D1']).stdout, /Use uv run pytest -q for relevant changes/);
+  const prompt = run(withTests.root, ['demo/D1']).stdout;
+  assert.match(prompt, /Test entry point: uv run pytest -q/);
+  assert.match(prompt, /not a mandate to run it unfiltered/);
+  assert.match(prompt, /only tests for changed behavior and affected consumers/);
+  assert.match(prompt, /quiet machine/);
 
   const without = published();
   const res = run(without.root, ['demo/D1']).stdout;

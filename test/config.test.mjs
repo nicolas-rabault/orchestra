@@ -195,3 +195,9 @@ test('external linked worktree uses main config instead of an unrelated parent c
     rmSync(outer, { recursive: true, force: true });
   }
 });
+
+test('gate resources reject malformed or negative requests at config load', () => {
+  for (const resources of [null, [], { cpu: -1 }, { memoryMiB: 1.5 }, { typo: 1 }])
+    assert.ok(validate({ mode: 'offline', gates: [{ name: 'suite', cmd: 'echo ok', resources }] }).length);
+  assert.deepEqual(validate({ mode: 'offline', gates: [{ name: 'suite', cmd: 'echo ok', resources: { cpu: 2, browser: 1 } }] }), []);
+});
