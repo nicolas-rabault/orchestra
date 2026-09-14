@@ -259,3 +259,12 @@ that decision and resets the counter without launching work. This limits repeate
 not wall-clock duration or requests inside a native turn. The brief's 30-minute task target and
 stop-after-two-failed-approaches rule are guidance. Claude context retirement remains measured;
 Codex token usage remains unknown without native evidence.
+
+### Durable event recovery
+
+Codex wake signals are retained until the conductor acknowledges their IDs. The running Monitor
+checks pending signals and overdue observations once per minute in JavaScript, without model
+polling. Wakes are coalesced, with bounded retries; genuine human waits stay quiet. Restart Monitor
+after updating the plugin, keep the native hourly heartbeat as recovery, and follow
+[the Codex event protocol](skills/orchestra/reference/codex.md). See the
+[project retrospective and delivery limits](docs/event-supervision-retex.md).

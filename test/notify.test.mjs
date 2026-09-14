@@ -22,8 +22,8 @@ test('queues one wake to the existing local Codex conductor using arguments, not
   } }), 'queued');
   assert.equal(calls, 1);
 });
-test('Claude and non-enabled Codex keep their existing watch without spawning', t => {
-  for (const conductor of [{ session }, { runtime: 'claude', session }, { runtime: 'codex', session }]) {
+test('Claude keeps its existing watch without spawning', t => {
+  for (const conductor of [{ session }, { runtime: 'claude', session }]) {
     assert.equal(notifyConductor(fixture(t, conductor), 'answer', { run() { assert.fail('must not spawn'); } }), 'watch');
   }
 });
@@ -33,8 +33,8 @@ test('invalid and remote identities never queue to a guessed local session', t =
   }
 });
 test('queue errors remain unavailable, without claiming receipt or retrying', t => {
-  const root = fixture(t, { runtime: 'codex', eventTransport: 'codex-queue', session });
   for (const result of [{ status: 1 }, { status: null, error: new Error('timeout') }]) {
+    const root = fixture(t, { runtime: 'codex', eventTransport: 'codex-queue', session });
     assert.equal(notifyConductor(root, 'answer', { run: () => result }), 'unavailable');
   }
 });

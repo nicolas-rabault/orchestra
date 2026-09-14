@@ -78,3 +78,11 @@ test('round reads the register and emits through the injected liveness, and says
   r.git('branch', '-D', 'demo/d1');
   assert.equal(round(r.root, cfg, m, { now: NOW + GRACE_MS + 1, liveness, emit: (s) => said.push(s) }), 0);
 });
+
+test('a row whose worker vanished entirely still wakes the conductor for relaunch', () => {
+  const m = memory();
+  const debt = { ...obl(), relaunch: [{ id: 'demo/R1', session: null, status: 'claimed' }] };
+  assert.match(announcement(debt, m, NOW), /relaunch/);
+  assert.equal(announcement(debt, m, NOW + 1), null);
+  assert.match(announcement(debt, m, NOW + REMIND_MS), /relaunch/);
+});

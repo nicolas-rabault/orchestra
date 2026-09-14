@@ -123,11 +123,26 @@ The notification is only a wake: read the inbox and native report/gate evidence 
 A worker signal may arrive before its final message: wait for that turn to complete before
 consuming its report. Never respond to a wake by sending another wake.
 
-Keep one hourly native heartbeat as recovery for lost events, a stopped monitor or an unavailable
-queue command. If event transport is unavailable on a host, use a minute heartbeat temporarily
-and say why; do not pretend queue acceptance is proof of consumption. Preserve the inbox and
-report on a delivery failure and let recovery reconcile them. The monitor distinguishes a queued
-wake from a consumed answer. Do not retry ambiguous queue submissions blindly.
+Wake signals are durable in `.orchestra/events/`, including unavailable queue delivery. The
+Monitor process runs `orchestra events check` once per minute in bounded JavaScript subprocesses,
+independently of browser requests. These checks use no model tokens. They coalesce signals and
+recover overdue native observations after fifteen minutes without guessing a worker's state.
+Keep Monitor running using the current plugin copy; restart it after updating this code.
+
+On a wake, capture `orchestra events list` and process the listed obligations. After reading the
+actual final report, handling the answer or refreshing the overdue native snapshot, acknowledge
+only the handled IDs with `orchestra events ack <id> [...]`. Do not acknowledge a worker report
+signal while its turn is still running. Do not acknowledge an overdue observation merely because
+the inbox is empty. Never bulk-ack events that arrived after your snapshot. Queue acceptance is
+not consumption: accepted or ambiguous wakes remain pending and can be redelivered after fifteen
+minutes. Definite delivery failures back off from one to fifteen minutes. Duplicate wakes require
+rechecking evidence, never blindly redispatching a worker.
+
+Keep one hourly native heartbeat as recovery for a stopped Monitor or unavailable queue command.
+Its full tick must inspect native worker state as well as the inbox; an inbox-only check must not
+advance `lastFullTickAt`. If event transport is unavailable, expose that fact and preserve pending
+events; do not replace it with a minute-by-minute model heartbeat. Human waits with no new answer
+need no repeated worker reads. The monitor distinguishes a queued wake from a consumed answer.
 
 On every wake, process monitor answers BEFORE routine reporting. An answer is already a user
 instruction: never wait for a chat message or ask whether to relay it. Acquire the native lock,
