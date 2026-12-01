@@ -772,6 +772,62 @@ test('a landing rebases the local main branch onto its upstream before it lands 
   assert.equal(r.git('rev-list', '--count', 'main..origin/main').trim(), '0');
 });
 
+// A branch cut from main BEFORE main was rebased onto its upstream holds main's old commits under
+// their old hashes. Rebased onto the new main as a plain `rebase main`, git keeps every one whose
+// patch no longer matches its rewritten copy — an append to a file the remote edited near its end,
+// which is exactly a ledger's shape — and replays it: a conflict at best, a duplicated line landed
+// at worst. The branch must be rebased from where it left main's OWN history, old tips included.
+function rewrittenUnderABranch(r) {
+  const ledger = (lines) => `${lines.join('\n')}\n`;
+  writeFileSync(join(r.root, 'ledger.jsonl'), ledger(['L0', 'L1', 'L2', 'L3', 'L4', 'L5']));
+  r.git('add', '-A');
+  r.git('commit', '-q', '-m', 'chore: a ledger');
+  withOrigin(r);
+  // Unpushed: a ledger line, then a branch cut, then a later landing's own ledger line.
+  writeFileSync(join(r.root, 'ledger.jsonl'), ledger(['L0', 'L1', 'L2', 'L3', 'L4', 'L5', 'LA']));
+  r.git('commit', '-q', '-am', 'chore: ledger line A');
+  const cut = branchWith(r);
+  writeFileSync(join(r.root, 'ledger.jsonl'), ledger(['L0', 'L1', 'L2', 'L3', 'L4', 'L5', 'LA', 'LC']));
+  r.git('commit', '-q', '-am', 'chore: ledger line C');
+  // The remote rewrote a line near the end (a ticket closed elsewhere): main's sync replays cleanly,
+  // but every ledger commit it replays gets a new patch as well as a new hash.
+  pushToOrigin(r, { file: 'ledger.jsonl', body: ledger(['L0', 'L1', 'L2', 'L3-closed', 'L4', 'L5']) });
+  return cut;
+}
+
+function assertLandedOnce(r, code, out) {
+  assert.equal(code, 0, out);
+  assert.deepEqual(log(r, 5), [
+    'feat: the branch does a thing',
+    'chore: ledger line C',
+    'chore: ledger line A',
+    'feat: somebody else pushed this',
+    'chore: a ledger',
+  ]);
+  assert.equal(readFileSync(join(r.root, 'ledger.jsonl'), 'utf8'), 'L0\nL1\nL2\nL3-closed\nL4\nL5\nLA\nLC\n');
+}
+
+test("a branch cut before main's upstream sync lands without replaying main's old commits", () => {
+  const r = project([{ name: 'green', cmd: 'echo fine' }]);
+  const { branch } = rewrittenUnderABranch(r);
+  const { code, out } = run(r.root, 'land', branch);
+  assertLandedOnce(r, code, out);
+});
+
+test("a branch cut before an EARLIER landing's upstream sync lands without replaying main's old commits", () => {
+  const r = project([{ name: 'green', cmd: 'echo fine' }]);
+  const { branch } = rewrittenUnderABranch(r);
+  // Another branch lands first and takes the sync; this one finds main already synced.
+  const first = branchWith(r, { branch: 'demo/d0', slug: 'd0', file: 'src/z.js' });
+  const before = run(r.root, 'land', first.branch);
+  assert.equal(before.code, 0, before.out);
+  const { code, out } = run(r.root, 'land', branch);
+  assert.equal(code, 0, out);
+  assert.equal(log(r, 1)[0], 'feat: the branch does a thing');
+  assert.equal(r.git('log', '--format=%s', 'main').split('\n').filter((s) => s === 'chore: ledger line A').length, 1);
+  assert.equal(readFileSync(join(r.root, 'ledger.jsonl'), 'utf8'), 'L0\nL1\nL2\nL3-closed\nL4\nL5\nLA\nLC\n');
+});
+
 test('a conflict rebasing main onto its upstream is reported in the main checkout, not the worktree', () => {
   const r = project([{ name: 'green', cmd: 'echo fine' }]);
   withOrigin(r);
